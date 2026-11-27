@@ -211,6 +211,16 @@ setup_build_parameters() {
       )
       ;;
   esac
+  # Fan the compile out on every core for 'cmake --build' invocations: the CMAKE_BUILD_PARALLEL_LEVEL
+  # environment variable makes cmake add '--parallel <num_procs>' (ninja -j / make -j) when a
+  # dependency's Build stage calls cmake without an explicit -j (all CMake deps here use Ninja,
+  # which then caps at nproc + 2 jobs on its own).
+  #
+  # NOTE: MAKEFLAGS is deliberately NOT set here. It is inherited by every recursive make, and
+  # SVT-AV1's LTO step (lto-wrapper -> make) as well as libvpx's nested makefiles turn
+  # '-j25' into hundreds of concurrent jobs and fail with jobserver/OOM errors.
+  # Make-based deps already pass 'make -j ${num_procs}' explicitly.
+  typeset -g -x CMAKE_BUILD_PARALLEL_LEVEL=${num_procs}
 
   if (( ${+commands[ccache]} )) {
     cmake_flags+=(

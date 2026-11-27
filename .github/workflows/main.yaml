@@ -489,7 +489,7 @@ jobs:
           }
 
           ./Build-Dependencies.ps1 @Params
-          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp
+          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp_${{ matrix.target }}
 
       - name: Build VPL Debug
         if: matrix.target == 'x64'
@@ -504,7 +504,7 @@ jobs:
           }
 
           ./Build-Dependencies.ps1 @Params
-          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp
+          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp_${{ matrix.target }}
 
       - name: Build qrcodegencpp Debug
         if: matrix.target == 'x64' || matrix.target == 'arm64'
@@ -519,7 +519,7 @@ jobs:
           }
 
           ./Build-Dependencies.ps1 @Params
-          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp
+          Remove-Item -Recurse -Force ${{ github.workspace }}/windows_build_temp_${{ matrix.target }}
 
       - name: Build Windows Dependencies
         uses: ./.github/actions/build-deps

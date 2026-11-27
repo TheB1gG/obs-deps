@@ -34,10 +34,20 @@ runs:
             ;;
           Windows)
             deps_hash=$(cat ${PWD}/deps.windows/*.ps1 | sha256sum | cut -d " " -f 1)
+            # The MSVC toolset version belongs in the cache key: the cached build trees contain
+            # /GL (LTCG) bitcode, and a linker cannot consume bitcode produced by a different
+            # toolset ("fatal error C1047: The .obj, .lib ... version differs"). A runner image
+            # update changes the toolset without changing any dep script, so without this the
+            # restored cache and the new compiler are guaranteed to be mixed.
+            VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+            [ -x "$VSWHERE" ] || VSWHERE="vswhere"
+            toolset_path=$("$VSWHERE" -latest -property installationPath | tr -d '\r' | tr '\\' '/')
+            toolset_ver=$(ls "$toolset_path/VC/Tools/MSVC" 2>/dev/null | tr -d '\r' | sort -V | tail -n 1)
+            [ -n "$toolset_ver" ] || toolset_ver="unknown"
             ;;
         esac
 
-        deps_hash=$(echo "${deps_hash}\n$(cmake --version)" | sha256sum | cut -d " " -f 1)
+        deps_hash=$(echo "${deps_hash}\n$(cmake --version)\n${toolset_ver}" | sha256sum | cut -d " " -f 1)
 
         echo "hash=${deps_hash:0:9}" >> $GITHUB_OUTPUT
 

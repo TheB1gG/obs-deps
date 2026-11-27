@@ -44,6 +44,13 @@ function Setup-Dependency {
     } else {
         $File = [System.IO.Path]::GetFileName($Uri)
 
+        # Keep the archive in a root shared by all targets (Setup-Host), so building x86 and x64
+        # - in parallel or not - downloads each archive once instead of once per architecture.
+        if ( $script:DownloadRoot -and ! ( Test-Path $script:DownloadRoot ) ) {
+            New-Item -ItemType Directory -Force -Path $script:DownloadRoot | Out-Null
+        }
+        $LocalFile = if ( $script:DownloadRoot ) { Join-Path $script:DownloadRoot $File } else { $File }
+
         if ( $Hash -eq "") {
             throw "No checksum file for ${File} supplied."
         } elseif ( ! ( Test-Path $Hash ) ) {
@@ -54,16 +61,17 @@ function Setup-Dependency {
             Uri = $Uri
             HashFile = $Hash
             Resume = $true
+            OutFile = $LocalFile
         }
 
-        if ( Test-Path $File ) {
+        if ( Test-Path $LocalFile ) {
             $Params += @{ CheckExisting = $true }
         }
 
         Invoke-SafeWebRequest @Params
 
         if ( ! ( $script:SkipUnpack -or $script:SkipAll ) ) {
-            Expand-ArchiveExt -Path $File -DestinationPath $DestinationPath -Force
+            Expand-ArchiveExt -Path $LocalFile -DestinationPath $DestinationPath -Force
         }
     }
 }

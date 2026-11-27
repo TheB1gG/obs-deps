@@ -95,10 +95,57 @@ function Build {
     Log-Information "Build (${Target})"
     Set-Location "${Name}-${Version}"
 
+    $MakeCommand = "make -j${env:NUMBER_OF_PROCESSORS}"
+
+    # libvpx generates its own Visual Studio projects (vpx.vcxproj, vpxrc.vcxproj) with a
+    # PlatformToolset derived from the configure target (x86_64-win64-vs17 -> v143), and MSBuild
+    # resolves v143 to a Visual Studio 2022 (14.4x) toolset even when a newer instance was
+    # selected for this build. Those generated projects also enable WholeProgramOptimization
+    # (/GL), so vpx.lib carries /GL (LTCG) bitcode of the older compiler while the rest of the
+    # tree - including lame, which is built with /GL through the dev shell - uses the selected
+    # instance. FFmpeg links with -LTCG and LTCG refuses to combine bitcode of two MSVC
+    # versions, which fails the FFmpeg link with:
+    #   fatal error C1047: The object or library file '...mp3lame.lib' was created by a
+    #   different version of the compiler than other objects like '...vpx.lib'
+    #   LINK : fatal error LNK1257: code generation failed
+    # Generate the projects first, rewrite them to the toolset of the instance that is used for
+    # the whole tree, then run the actual build. On Visual Studio 2022 nothing changes.
+    $VSVersion = ( Find-VisualStudio ).InstallationVersion
+    $PlatformToolset = switch ( [int] ( ( $VSVersion -split '\.' )[0] ) ) {
+        17 { 'v143' }
+        18 { 'v145' }
+        default { 'v143' }
+    }
+
+    $BuildCommand = $MakeCommand
+
+    if ( $PlatformToolset -ne 'v143' ) {
+        # build/make/gen_msvs_vcxproj.sh maps the configure target (x86_64-win64-vs17) to
+        # "PlatformToolset v143" when it writes the project files, and it does that on every
+        # make run - rewriting the generated .vcxproj files would just be undone. Patch the
+        # generator in the source tree instead, then build.
+        $Generator = '../build/make/gen_msvs_vcxproj.sh'
+        $Pattern = 'tag_content PlatformToolset v143'
+        $Replacement = "tag_content PlatformToolset ${PlatformToolset}"
+
+        Log-Information "Rewriting generated project toolset v143 -> ${PlatformToolset} (Visual Studio ${VSVersion})"
+
+        # Invoke-DevShell expands this into "& ${BuildCommand}", so it must start with a command
+        # name (a parenthesized expression would be evaluated and its output invoked). Paths and
+        # the replacement pair are built by concatenating single-quoted segments, which keeps
+        # PowerShell from expanding the pipeline variable "$_" while this string is composed.
+        # The patched copy is written next to the generator and moved over it afterwards: reading
+        # and writing the same file inside one pipeline fails with a sharing violation.
+        $BuildCommand = 'Get-Content ' + "'${Generator}'" + ' -Raw | ForEach-Object { $_ -replace ' +
+            "'${Pattern}', '${Replacement}'" +
+            ' } | Set-Content ' + "'${Generator}.obs'" + ' -NoNewline; Move-Item ' +
+            "'${Generator}.obs' '${Generator}'" + ' -Force && ' + $MakeCommand
+    }
+
     $Params = @{
         BasePath = (Get-Location | Convert-Path)
         BuildPath = "build_${Target}"
-        BuildCommand = "make -j${env:NUMBER_OF_PROCESSORS}"
+        BuildCommand = $BuildCommand
         Target = $Target
     }
 

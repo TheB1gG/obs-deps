@@ -56,6 +56,14 @@ function Configure {
     $VisualStudioData = Find-VisualStudio
     $VisualStudioId = ($VisualStudioData.DisplayName -split ' ')[-1]
 
+    # Meson's supported backends stop at 'vs2022' (ninja, vs, vs2010..vs2022). A Visual
+    # Studio 2026 (18.x) install yields 'vs2026' here and meson aborts with
+    # "argument --backend: invalid choice: 'vs2026'", so clamp to the newest known backend.
+    if ( ( $VisualStudioId -as [int] ) -gt 2022 ) {
+        Log-Warning "Meson has no 'vs${VisualStudioId}' backend - clamping to 'vs2022'"
+        $VisualStudioId = '2022'
+    }
+
     $Options = @(
         '--buildtype', "$($ConfigStrings[$Configuration])"
         '--backend', "vs${VisualStudioId}"

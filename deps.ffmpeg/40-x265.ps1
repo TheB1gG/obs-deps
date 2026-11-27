@@ -227,13 +227,47 @@ function Build {
         $CommonBuildOpts += '--verbose'
     }
 
-    # Build 10-bit static first
-    Log-Information "Build x265 10-bit static (${Target})"
-    Invoke-External cmake --build "build_10bit_${Target}" @CommonBuildOpts
+    # NUMBER_OF_PROCESSORS, not [Environment]::ProcessorCount: the latter reflects the current
+    # process affinity mask, which is frequently reduced in developer shells and CI wrappers.
+    $TotalJobs = [int] $(if ( $env:CMAKE_BUILD_PARALLEL_LEVEL ) { $env:CMAKE_BUILD_PARALLEL_LEVEL }
+        elseif ( $env:NUMBER_OF_PROCESSORS ) { $env:NUMBER_OF_PROCESSORS }
+        else { [Environment]::ProcessorCount })
 
-    # Build 12-bit static second
-    Log-Information "Build x265 12-bit static (${Target})"
-    Invoke-External cmake --build "build_12bit_${Target}" @CommonBuildOpts
+    # The 10-bit and 12-bit trees are independent static libraries - only the main shared tree
+    # consumes them (PRE_LINK copy + /WHOLEARCHIVE), so nothing forces them to run one after the
+    # other. Building them serially leaves the machine half idle for several minutes; building
+    # both at once, each with half of the job budget, keeps the total concurrency unchanged.
+    # The main tree runs afterwards with the full budget, because it is a single project tree.
+    $SatelliteJobs = [Math]::Max(1, [int] ($TotalJobs / 2))
+
+    $satellites = @(foreach ($tree in @('10bit', '12bit')) {
+        Log-Information "Build x265 ${tree}-bit static (${Target}) with ${SatelliteJobs} jobs"
+
+        $standardLog = "${PWD}/build_${tree}_${Target}.build.log"
+        [pscustomobject]@{
+            Tree = $tree
+            Log = $standardLog
+            Process = Start-Process -FilePath 'cmake' -NoNewWindow -PassThru `
+                -ArgumentList (@('--build', "build_${tree}_${Target}", '--parallel', "$SatelliteJobs") + $CommonBuildOpts) `
+                -RedirectStandardOutput $standardLog -RedirectStandardError "${standardLog}.err"
+        }
+    })
+
+    # The wait itself is signalled by the OS on process exit; the limit is a guard against a hung
+    # toolchain, not a poll interval.
+    foreach ($satellite in $satellites) {
+        if ( ! $satellite.Process.WaitForExit(3600000) ) {
+            $satellite.Process.Kill()
+            throw "x265 $($satellite.Tree)-bit build did not finish within 3600 s (see $($satellite.Log))"
+        }
+        if ( $satellite.Process.ExitCode -ne 0 ) {
+            $lines = @(Get-Content $satellite.Log -Tail 40 -ErrorAction SilentlyContinue)
+            Log-Warning "x265 $($satellite.Tree)-bit build output (last 40 lines of $($satellite.Log)):"
+            Log-Warning ($lines -join [Environment]::NewLine)
+            throw "x265 $($satellite.Tree)-bit build failed with exit code $($satellite.Process.ExitCode)"
+        }
+        Log-Debug "x265 $($satellite.Tree)-bit build finished, log: $($satellite.Log)"
+    }
 
     # Build main shared last (links against the other two)
     Log-Information "Build x265 main shared (${Target})"

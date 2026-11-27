@@ -44,7 +44,20 @@ function Configure {
         "-DAOM_TARGET_CPU=$($TargetCPUs[$Target])"
     )
 
-    Invoke-External cmake -S . -B "build_${Target}" -T clangcl @Options
+    # The Windows aom build normally uses the clang-cl toolset (that is what the
+    # windows-2022 CI image has installed). When the selected Visual Studio instance has
+    # no "C++ Clang Compiler for Windows" component, -T clangcl makes MSBuild abort with
+    # "error MSB8020: The build tools for clangcl ... cannot be found", so fall back to
+    # the instance's default MSVC toolset and say so loudly.
+    $Toolset = @()
+    $VisualStudioPath = ( Find-VisualStudio ).InstallationPath
+    if ( Get-ChildItem -Path ( Join-Path $VisualStudioPath 'VC\Tools\LLVM' ) -Recurse -Filter 'clang-cl.exe' -ErrorAction SilentlyContinue ) {
+        $Toolset = @( '-T', 'clangcl' )
+    } else {
+        Log-Warning "clang-cl not found in ${VisualStudioPath} - building aom with the default MSVC toolset (CI uses -T clangcl)"
+    }
+
+    Invoke-External cmake -S . -B "build_${Target}" @Toolset @Options
 }
 
 function Build {

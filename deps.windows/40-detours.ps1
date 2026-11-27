@@ -40,7 +40,12 @@ function Build {
         Target = $Target
     }
 
-    if ( $env:CI -ne $null -and $Target -eq 'x86' ) {
+    # Build with the x86 host toolchain when the target is x86: detours' makefile picks the
+    # object/library directories from the host architecture of the developer shell, so an
+    # x64-host shell produces "lib.X64" and the x86 install step has nothing to copy.
+    # This is the same unconditional rule 60-lame.ps1 uses; it used to be gated behind $env:CI,
+    # which made local (non-CI) x86 builds of this dependency fail.
+    if ( $Target -eq 'x86' ) {
         $Params += @{
             HostArchitecture = $Target
         }

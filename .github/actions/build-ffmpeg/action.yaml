@@ -33,6 +33,17 @@ runs:
             ;;
           Windows)
             ffmpeg_dep_hash=$(cat ${PWD}/deps.ffmpeg/*.ps1 | sha256sum | cut -d " " -f 1)
+            # The MSVC toolset version must be part of the key: the cached build trees contain
+            # /GL (LTCG) bitcode, which a linker of a different toolset cannot consume
+            # ("fatal error C1047"). The FFmpeg link step consumes the bitcode of libvpx, aom,
+            # x265 etc., so a runner image update that only changes the compiler must invalidate
+            # the cache instead of mixing toolsets.
+            VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+            [ -x "$VSWHERE" ] || VSWHERE="vswhere"
+            toolset_path=$("$VSWHERE" -latest -property installationPath | tr -d '\r' | tr '\\' '/')
+            toolset_ver=$(ls "$toolset_path/VC/Tools/MSVC" 2>/dev/null | tr -d '\r' | sort -V | tail -n 1)
+            [ -n "$toolset_ver" ] || toolset_ver="unknown"
+            ffmpeg_dep_hash=$(echo "${ffmpeg_dep_hash}\n$(cmake --version)\n${toolset_ver}" | sha256sum | cut -d " " -f 1)
             ;;
         esac
 
