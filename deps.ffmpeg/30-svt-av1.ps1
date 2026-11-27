@@ -1,7 +1,7 @@
 param(
     [string] $Name = 'svt-av1',
     [string] $Version = '4.2.0',
-    [string] $Uri = 'https://gitlab.com/AOMediaCodec/SVT-AV1.git',
+    [string] $Uri = 'https://github.com/AOMediaCodec/SVT-AV1.git',
     [string] $Hash = '9292ec8e32bce26f781f277ec8739b53426c4300',
     [array] $Targets = @('x64')
 )

@@ -3,7 +3,7 @@ autoload -Uz log_debug log_error log_info log_status log_output
 ## Dependency Information
 local name='svt-av1'
 local version='4.2.0'
-local url='https://gitlab.com/AOMediaCodec/SVT-AV1.git'
+local url='https://github.com/AOMediaCodec/SVT-AV1.git'
 local hash='9292ec8e32bce26f781f277ec8739b53426c4300'
 
 ## Dependency Overrides

@@ -13,3 +13,7 @@
 /linux*/*
 /windows*
 /windows*/*
+
+# Local developer tooling and scratch space (never commit)
+/.local-tools/
+
