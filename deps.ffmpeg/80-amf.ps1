@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'amf',
-    [string] $Version = '1.5.0',
+    [string] $Version = '1.5.3',
     [string] $Uri = 'https://github.com/GPUOpen-LibrariesAndSDKs/AMF.git',
-    [string] $Hash = 'afed28d37aca1938da2eedc50599bb3535a987ec',
+    [string] $Hash = '57ee0cfb0e1a08d9041f77435653794c1b012be0',
     [array] $Targets = @('x64')
 )
 

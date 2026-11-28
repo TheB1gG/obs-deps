@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'srt',
-    [string] $Version = '1.5.2',
-    [string] $Uri = 'https://github.com/Haivision/srt/archive/refs/tags/v1.5.2.zip',
-    [string] $Hash = "${PSScriptRoot}/checksums/v1.5.2.zip.sha256",
+    [string] $Version = '1.5.7',
+    [string] $Uri = 'https://github.com/Haivision/srt/archive/refs/tags/v1.5.7.zip',
+    [string] $Hash = "${PSScriptRoot}/checksums/v1.5.7.zip.sha256",
     [array] $Targets = @('x64', 'arm64'),
     [switch] $ForceShared = $true,
     [array] $Patches = @(
@@ -16,7 +16,7 @@ param(
         },
         @{
             PatchFile = "${PSScriptRoot}/patches/srt/0004-fix-link-bcrypt-on-windows-when-mbedtls-v3.5.0-plus.patch"
-            HashSum = "04a3c5be7402995328da91c2313aa0489c3d9501410361e406db8fff679d4054"
+            HashSum = "8d297504fade469445b3daede0cd8597cd0746a7e7ba089b6ff7b9810746c33c"
         }
     )
 )

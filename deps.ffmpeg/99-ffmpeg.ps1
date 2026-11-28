@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'FFmpeg',
-    [string] $Version = '8.1.2',
+    [string] $Version = '8.1.3',
     [string] $Uri = 'https://github.com/FFmpeg/FFmpeg.git',
-    [string] $Hash = "38b88335f99e76ed89ff3c93f877fdefce736c13",
+    [string] $Hash = "23151b11c75aa44d9ab8db796a53c76acf00f6c0",
     [array] $Targets = @('x64', 'arm64'),
     [array] $Patches = @(
         @{

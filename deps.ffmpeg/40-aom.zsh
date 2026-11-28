@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='aom'
-local version='3.15.0'
+local version='3.15.3'
 local url='https://aomedia.googlesource.com/aom.git'
-local hash='de4c1d1edc49723a78954d30a83690aa1937422f'
+local hash='19d472d7b445d7013445ffbaff925a6fc3cda0eb'
 local -a patches=(
   "windows ${0:a:h}/patches/aom/0001-force-threading-shim-usage.patch \
   304a49709ed9894081d4eddbf5c7e904f15df7044b263e7450d381db655e0fc2"

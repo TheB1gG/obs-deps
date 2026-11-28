@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='zlib'
-local version='1.3.1'
+local version='1.4'
 local url='https://github.com/madler/zlib.git'
-local hash='51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf'
+local hash='dd9d5c2d62b52e8acb0e678de5768087eedce914'
 
 ## Dependency Overrides
 local targets=('windows-x*')
@@ -33,11 +33,8 @@ config() {
     -DCMAKE_SHARED_LIBRARY_PREFIX=""
     -DCMAKE_SHARED_LIBRARY_PREFIX_C=""
   )
-  if [[ ${target} == "windows-x"* ]] {
-    args+=(
-      -DZ_HAVE_UNISTD_H=OFF
-    )
-  }
+  # zlib 1.4 dropped the Z_HAVE_UNISTD_H cache option: zconf.h.in tests "#if HAVE_UNISTD_H-0"
+  # numerically now, which is what the removed 0001 patch used to arrange.
 
   log_info "Config (%F{3}${target}%f)"
   cd ${dir}

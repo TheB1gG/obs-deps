@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'opus',
-    [string] $Version = '1.5.2',
+    [string] $Version = '1.6.1',
     [string] $Uri = 'https://github.com/xiph/opus.git',
-    [string] $Hash = "ddbe48383984d56acd9e1ab6a090c54ca6b735a6",
+    [string] $Hash = "a5d6c1b6f4e582df97390f9ac5c6e7c51cbffffe",
     [array] $Targets = @('x64', 'arm64')
 )
 

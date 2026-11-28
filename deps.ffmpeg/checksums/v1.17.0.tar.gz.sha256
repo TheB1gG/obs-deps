@@ -7,8 +7,8 @@
     <ToString>Microsoft.PowerShell.Commands.FileHashInfo</ToString>
     <Props>
       <S N="Algorithm">SHA256</S>
-      <S N="Hash">FD4E5BA7E93B84B3EC41CDF01494CC586EF6E912B313DBAB25512DD02665DFAF</S>
-      <S N="Path">libogg-1.3.5.zip</S>
+      <S N="Hash">1020F184046187BAA2985DBDE38E0691F49C44088BCA7A1842B0236C6081DC0A</S>
+      <S N="Path">E:\obs_builds\obs-deps\windows_build_temp\downloads\v1.17.0.tar.gz</S>
     </Props>
   </Obj>
 </Objs>

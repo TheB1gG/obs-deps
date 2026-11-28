@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='FFmpeg'
-local version='8.1.2'
+local version='8.1.3'
 local url='https://github.com/FFmpeg/FFmpeg.git'
-local hash='38b88335f99e76ed89ff3c93f877fdefce736c13'
+local hash='23151b11c75aa44d9ab8db796a53c76acf00f6c0'
 local -a patches=(
   "* ${0:a:h}/patches/FFmpeg/0001-flvdec-handle-unknown.patch \
     5a5185f54cbcf4672763cce687d1b6ddb662549b69637da826279ce4797f57ef"

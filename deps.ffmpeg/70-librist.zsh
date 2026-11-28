@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='librist'
-local version='0.2.7'
+local version='0.2.20'
 local url='https://code.videolan.org/rist/librist.git'
-local hash='809390b3b75a259a704079d0fb4d8f1b5f7fa956'
+local hash='d9dd927ac875ff971e8349f705f41c182712b5a3'
 local -a patches=(
   "macos ${0:a:h}/patches/librist/0001-generate-cross-compile-files-macos.patch \
     e14ae6f6565c9412c3f99f3917c1e8410181faede1530cbc014d2d5e03f9c124"
@@ -84,12 +84,19 @@ config() {
   log_info "Config (%F{3}${target}%f)"
   cd ${dir}
 
+  # librist 0.2.20 added LZ4 compression and looks liblz4 up through pkg-config, which makes
+  # meson record the result in librist.pc as "Requires.private: liblz4". FFmpeg is configured
+  # with PKG_CONFIG_LIBDIR limited to the prefix below, so that requirement cannot be resolved
+  # and its probe reports "librist >= 0.2.7 not found using pkg-config". Building the vendored
+  # contrib/lz4 keeps the generated package file self-contained, which is also what the Windows
+  # build of librist does on its own.
   args+=(
     --buildtype "${build_type}"
     --prefix "${target_config[output_dir]}"
     -Dhave_mingw_pthreads=true
     -Duse_mbedtls=true
     -Dbuiltin_cjson=true
+    -Dbuiltin_lz4=true
     -Dtest=false
     -Dbuilt_tools=false
     -Dpkg_config_path="${target_config[output_dir]}/lib/pkgconfig"

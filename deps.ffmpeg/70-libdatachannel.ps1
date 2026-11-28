@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'libdatachannel',
-    [string] $Version = 'v0.24.2',
+    [string] $Version = 'v0.24.8',
     [string] $Uri = 'https://github.com/paullouisageneau/libdatachannel.git',
-    [string] $Hash = '4e4f4892dccb2a57fe3a490d0c9d958de4244e74',
+    [string] $Hash = 'f440b8f425ffc0de5d7dc06ce38dfabdb3b86737',
     [array] $Targets = @('x64', 'arm64'),
     [switch] $ForceShared = $true
 )

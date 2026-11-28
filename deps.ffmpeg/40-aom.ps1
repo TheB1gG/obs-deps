@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'aom',
-    [string] $Version = '3.15.0',
+    [string] $Version = '3.15.3',
     [string] $Uri = 'https://aomedia.googlesource.com/aom.git',
-    [string] $Hash = 'de4c1d1edc49723a78954d30a83690aa1937422f',
+    [string] $Hash = '19d472d7b445d7013445ffbaff925a6fc3cda0eb',
     [array] $Targets = @('x64', 'arm64')
 )
 

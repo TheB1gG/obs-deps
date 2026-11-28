@@ -1,15 +1,13 @@
 param(
     [string] $Name = 'libvpx',
-    [string] $Version = '1.14.1',
-    [string] $Uri = 'https://github.com/webmproject/libvpx/archive/refs/tags/v1.14.1.zip',
-    [string] $Hash = "${PSScriptRoot}/checksums/v1.14.1.zip.sha256",
+    [string] $Version = '1.17.0',
+    [string] $Uri = 'https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.zip',
+    [string] $Hash = "${PSScriptRoot}/checksums/v1.17.0.zip.sha256",
     [array] $Targets = @('x64', 'arm64'),
-    [array] $Patches = @(
-        @{
-            PatchFile = "${PSScriptRoot}/patches/libvpx/0003-x86_abi_support.asm-use-.rdata-for-win32win64.patch"
-            HashSum = "f80ea0fd7988529388960a61b08cdf69692ec5a02e27cdf1416d6304091f5301"
-        }
-    )
+    # 0001 (crosscompile-win-dll) and 0002 (force-pthread-shim) only apply to the MSYS2/cross
+    # build path of the .zsh scripts. 0003 (x86_abi_support.asm: .rdata for win32/win64) is
+    # upstream as of 1.17.0, so it is no longer carried here.
+    [array] $Patches = @()
 )
 
 function Setup {
@@ -44,10 +42,20 @@ function Configure {
     Log-Information "Configure (${Target})"
     Set-Location "${Name}-${Version}"
 
+    # libvpx generates its own Visual Studio projects, and the PlatformToolset it writes into them
+    # is taken from the third field of the configure target: vs17 -> v143, vs18 -> v145 (1.14.1
+    # mapped vs17 to v145, 1.17.0 corrected that). The generated projects also enable
+    # WholeProgramOptimization (/GL), so their toolset has to be the one the rest of the dependency
+    # tree is built with: /GL bitcode of two MSVC versions cannot be combined, and the FFmpeg link
+    # fails with "fatal error C1047: ... created by a different version of the compiler" followed
+    # by "LNK1257: code generation failed".
+    $VSVersion = ( Find-VisualStudio ).InstallationVersion
+    $VsTarget = if ( [int] ( ( $VSVersion -split '\.' )[0] ) -ge 18 ) { 'vs18' } else { 'vs17' }
+
     $BuildTargets = @{
-        x64 = 'x86_64-win64-vs17'
-        x86 = 'x86-win32-vs17'
-        arm64 = 'arm64-win64-vs17-clangcl'
+        x64 = "x86_64-win64-${VsTarget}"
+        x86 = "x86-win32-${VsTarget}"
+        arm64 = "arm64-win64-${VsTarget}-clangcl"
     }
 
     New-Item -ItemType Directory -Force "build_${Target}" > $null
@@ -97,50 +105,11 @@ function Build {
 
     $MakeCommand = "make -j${env:NUMBER_OF_PROCESSORS}"
 
-    # libvpx generates its own Visual Studio projects (vpx.vcxproj, vpxrc.vcxproj) with a
-    # PlatformToolset derived from the configure target (x86_64-win64-vs17 -> v143), and MSBuild
-    # resolves v143 to a Visual Studio 2022 (14.4x) toolset even when a newer instance was
-    # selected for this build. Those generated projects also enable WholeProgramOptimization
-    # (/GL), so vpx.lib carries /GL (LTCG) bitcode of the older compiler while the rest of the
-    # tree - including lame, which is built with /GL through the dev shell - uses the selected
-    # instance. FFmpeg links with -LTCG and LTCG refuses to combine bitcode of two MSVC
-    # versions, which fails the FFmpeg link with:
-    #   fatal error C1047: The object or library file '...mp3lame.lib' was created by a
-    #   different version of the compiler than other objects like '...vpx.lib'
-    #   LINK : fatal error LNK1257: code generation failed
-    # Generate the projects first, rewrite them to the toolset of the instance that is used for
-    # the whole tree, then run the actual build. On Visual Studio 2022 nothing changes.
-    $VSVersion = ( Find-VisualStudio ).InstallationVersion
-    $PlatformToolset = switch ( [int] ( ( $VSVersion -split '\.' )[0] ) ) {
-        17 { 'v143' }
-        18 { 'v145' }
-        default { 'v143' }
-    }
-
+    # Configure picked the configure target whose toolset matches the Visual Studio instance this
+    # tree is built with, so the projects libvpx generates (vpx.vcxproj, vpxrc.vcxproj) carry /GL
+    # bitcode of the same compiler as everything else and can be linked into FFmpeg, which links
+    # with -LTCG. See the comment in Configure - nothing has to be patched here.
     $BuildCommand = $MakeCommand
-
-    if ( $PlatformToolset -ne 'v143' ) {
-        # build/make/gen_msvs_vcxproj.sh maps the configure target (x86_64-win64-vs17) to
-        # "PlatformToolset v143" when it writes the project files, and it does that on every
-        # make run - rewriting the generated .vcxproj files would just be undone. Patch the
-        # generator in the source tree instead, then build.
-        $Generator = '../build/make/gen_msvs_vcxproj.sh'
-        $Pattern = 'tag_content PlatformToolset v143'
-        $Replacement = "tag_content PlatformToolset ${PlatformToolset}"
-
-        Log-Information "Rewriting generated project toolset v143 -> ${PlatformToolset} (Visual Studio ${VSVersion})"
-
-        # Invoke-DevShell expands this into "& ${BuildCommand}", so it must start with a command
-        # name (a parenthesized expression would be evaluated and its output invoked). Paths and
-        # the replacement pair are built by concatenating single-quoted segments, which keeps
-        # PowerShell from expanding the pipeline variable "$_" while this string is composed.
-        # The patched copy is written next to the generator and moved over it afterwards: reading
-        # and writing the same file inside one pipeline fails with a sharing violation.
-        $BuildCommand = 'Get-Content ' + "'${Generator}'" + ' -Raw | ForEach-Object { $_ -replace ' +
-            "'${Pattern}', '${Replacement}'" +
-            ' } | Set-Content ' + "'${Generator}.obs'" + ' -NoNewline; Move-Item ' +
-            "'${Generator}.obs' '${Generator}'" + ' -Force && ' + $MakeCommand
-    }
 
     $Params = @{
         BasePath = (Get-Location | Convert-Path)
