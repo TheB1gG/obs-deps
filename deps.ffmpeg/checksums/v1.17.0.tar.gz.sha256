@@ -1,14 +1,1 @@
-<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04">
-  <Obj RefId="0">
-    <TN RefId="0">
-      <T>Microsoft.PowerShell.Commands.FileHashInfo</T>
-      <T>System.Object</T>
-    </TN>
-    <ToString>Microsoft.PowerShell.Commands.FileHashInfo</ToString>
-    <Props>
-      <S N="Algorithm">SHA256</S>
-      <S N="Hash">1020F184046187BAA2985DBDE38E0691F49C44088BCA7A1842B0236C6081DC0A</S>
-      <S N="Path">E:\obs_builds\obs-deps\windows_build_temp\downloads\v1.17.0.tar.gz</S>
-    </Props>
-  </Obj>
-</Objs>
+1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a  v1.17.0.tar.gz

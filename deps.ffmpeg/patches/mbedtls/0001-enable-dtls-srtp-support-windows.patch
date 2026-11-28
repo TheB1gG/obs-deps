@@ -1,6 +1,6 @@
---- ./include/mbedtls/mbedtls_config.h
-+++ ./include/mbedtls/mbedtls_config.h
-@@ -1625,7 +1625,7 @@
+--- a/include/mbedtls/mbedtls_config.h
++++ b/include/mbedtls/mbedtls_config.h
+@@ -2063,7 +2063,7 @@
   *
   * Uncomment this to enable support for use_srtp extension.
   */

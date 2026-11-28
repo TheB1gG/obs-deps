@@ -1,6 +1,6 @@
---- ./libavformat/flvdec.c	2021-10-24 22:47:07.000000000 +0200
-+++ ./libavformat/flvdec.c	2021-11-08 13:13:47.000000000 +0100
-@@ -1077,7 +1077,7 @@
+--- a/libavformat/flvdec.c
++++ b/libavformat/flvdec.c
+@@ -1525,7 +1525,7 @@
              int type;
              meta_pos = avio_tell(s->pb);
              type = flv_read_metabody(s, next);

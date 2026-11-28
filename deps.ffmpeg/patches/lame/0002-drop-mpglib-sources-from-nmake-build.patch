@@ -1,0 +1,21 @@
+--- a/Makefile.MSVC
++++ b/Makefile.MSVC
+@@ -486,15 +486,9 @@
+ 	libmp3lame/presets.c \
+ 	libmp3lame/version.c
+ 
+-mpglib_sources = \
+-	mpglib/common.c \
+-	mpglib/dct64_i386.c \
+-	mpglib/decode_i386.c \
+-	mpglib/layer1.c \
+-	mpglib/layer2.c \
+-	mpglib/layer3.c \
+-	mpglib/tabinit.c \
+-	mpglib/interface.c
++# mpglib/ ships no sources in lame 4.0 (only mpglib.h); the decoder objects are not needed
++# by the encoder library, so the list stays empty.
++mpglib_sources =
+ 
+ 
+ !IF "$(MSVCVER)" == "Win64"

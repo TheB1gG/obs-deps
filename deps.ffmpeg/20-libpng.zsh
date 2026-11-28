@@ -2,12 +2,12 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='libpng'
-local version='1.6.47'
-local url='https://downloads.sourceforge.net/project/libpng/libpng16/1.6.47/libpng-1.6.47.tar.xz'
-local hash="${0:a:h}/checksums/libpng-1.6.47.tar.xz.sha256"
+local version='1.6.59'
+local url='https://downloads.sourceforge.net/project/libpng/libpng16/1.6.59/libpng-1.6.59.tar.xz'
+local hash="${0:a:h}/checksums/libpng-1.6.59.tar.xz.sha256"
 local -a patches=(
   "macos ${0:a:h}/patches/libpng/0001-fix-cmake-architecture-handling.patch \
-  65667ae3bac56def291a6ad581f272fc77e801e5b429dfdd7de72ffe59449048"
+  e47954866867f4164e8ccf6d1cd6c8b59e7242b82c3fa20afcea81a2cf42bdaf"
 )
 
 ## Build Steps

@@ -1,0 +1,16 @@
+--- a/configure
++++ b/configure
+@@ -1311,7 +1311,12 @@
+     # link.exe and lld-link exit 0 even for unrecognized options, emitting
+     # only a warning (LNK4044 / "ignoring unknown argument").  Treat such
+     # output as failure so check_ldflags rejects those flags correctly.
+-    test $ret -eq 0 && ! echo "$output" | grep -qE 'LNK4044|lld-link: warning: ignoring unknown argument'
++    # MSVC's link.exe reports options it does not know as LNK4044, warns, and exits 0. The
++    # cflags of some dependencies are preprocessor flags (x264.pc -DX264_API_IMPORTS,
++    # SvtAv1Enc.pc -DRTC_BUILD=0 and Cflags.private -UEB_DLL) and FFmpeg forwards them to
++    # the link test, so rejecting LNK4044 output makes the x264 and svt-av1 probes fail on
++    # Windows. Only lld-link's message is treated as failure here.
++    test $ret -eq 0 && ! echo "$output" | grep -qE 'lld-link: warning: ignoring unknown argument'
+ }
+ 
+ check_ld(){

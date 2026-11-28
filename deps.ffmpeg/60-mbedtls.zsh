@@ -3,23 +3,23 @@ autoload -Uz log_debug log_error log_info log_status log_output
 ## Dependency Information
 local name='mbedtls'
 local -A versions=(
-  macos 3.6.4
-  linux 3.6.4
-  windows 3.6.4
+  macos 3.6.8
+  linux 3.6.8
+  windows 3.6.8
 )
 local url='https://github.com/Mbed-TLS/mbedtls.git'
 local -A hashes=(
-  macos c765c831e5c2a0971410692f92f7a81d6ec65ec2
-  linux c765c831e5c2a0971410692f92f7a81d6ec65ec2
-  windows c765c831e5c2a0971410692f92f7a81d6ec65ec2
+  macos 82e69999f91126589a28b70dd75b69fbcabe2711
+  linux 82e69999f91126589a28b70dd75b69fbcabe2711
+  windows 82e69999f91126589a28b70dd75b69fbcabe2711
 )
 local -a patches=(
   "macos ${0:a:h}/patches/mbedtls/0001-enable-posix-threading-support.patch \
-    ea52cf47ca01211cbadf03c0493986e8d4e0d1e9ab4aaa42365b2dea7b591188"
+    e765fdec690181d804d5f05a260e95174f7829d37b3504f627aa7c1f9cfe55fa"
   "linux ${0:a:h}/patches/mbedtls/0001-enable-posix-threading-support.patch \
-    ea52cf47ca01211cbadf03c0493986e8d4e0d1e9ab4aaa42365b2dea7b591188"
+    e765fdec690181d804d5f05a260e95174f7829d37b3504f627aa7c1f9cfe55fa"
   "* ${0:a:h}/patches/mbedtls/0002-enable-dtls-srtp-support.patch \
-    c299066df252b8b5a08d169925a82ea6c76d6ae8b6c0069b1bb72ac1d40ba67e"
+    bb0f5c5c431b027d2bb5b08c45f35e9ea072ff06ade1a0bd08c9b0ebbf122b02"
 )
 
 ## Dependency Overrides

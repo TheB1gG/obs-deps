@@ -2,14 +2,14 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='FFmpeg'
-local version='8.1.3'
+local version='9.1'
 local url='https://github.com/FFmpeg/FFmpeg.git'
-local hash='23151b11c75aa44d9ab8db796a53c76acf00f6c0'
+local hash='9d106a4c5a139fac2a62c349817017191217a9d8'
 local -a patches=(
   "* ${0:a:h}/patches/FFmpeg/0001-flvdec-handle-unknown.patch \
-    5a5185f54cbcf4672763cce687d1b6ddb662549b69637da826279ce4797f57ef"
+    84d13911be92de072416d9b154e24ec8804a1c03bc41bf068d1462cb9fa1a29a"
   "* ${0:a:h}/patches/FFmpeg/0002-libaomenc-presets.patch \
-    d5f1410efb31fe31e8e905ec3f10ccb7841dd5594cb3591c3b205e77232fd183"
+    e49c066476983d15098960249090965c7b84625d93f4ffd938bed56d9743b91f"
 )
 
 ## Build Steps

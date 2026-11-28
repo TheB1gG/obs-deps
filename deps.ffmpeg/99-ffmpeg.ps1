@@ -1,17 +1,28 @@
 param(
     [string] $Name = 'FFmpeg',
-    [string] $Version = '8.1.3',
+    [string] $Version = '9.1',
     [string] $Uri = 'https://github.com/FFmpeg/FFmpeg.git',
-    [string] $Hash = "23151b11c75aa44d9ab8db796a53c76acf00f6c0",
+    [string] $Hash = "9d106a4c5a139fac2a62c349817017191217a9d8",
     [array] $Targets = @('x64', 'arm64'),
     [array] $Patches = @(
         @{
             PatchFile = "${PSScriptRoot}/patches/FFmpeg/0001-flvdec-handle-unknown-Windows.patch"
-            HashSum = "72f41d25f709b1566aecaff0204e94af79d91b7845165deb5bf234440962b2fc"
+            HashSum = "89a7d822d85dd369d8bffa6eb6228df200eaa40732084632a553bad861b729c4"
         }
         @{
             PatchFile = "${PSScriptRoot}/patches/FFmpeg/0002-libaomenc-presets-Windows.patch"
-            HashSum = "cec898b957fc289512094fc2c4e6a61d6872f716e4a643fb970c599a453a33f4"
+            HashSum = "523da9b87650b1f6fdce1d36647ca2694f1d4e2fbee25b8ac39af96f8a892686"
+        }
+        # FFmpeg 9.1 made test_ld() treat link output containing LNK4044 as a failed probe.
+        # FFmpeg forwards a dependency's pkg-config cflags to the link test, and x264.pc
+        # (-DX264_API_IMPORTS) and SvtAv1Enc.pc (-DRTC_BUILD=0, Cflags.private -UEB_DLL) carry
+        # preprocessor flags, which MSVC's link.exe reports as LNK4044 while exiting 0 - every
+        # x264 and svt-av1 probe then fails ("ERROR: SvtAv1Enc >= 0.9.0 not found using
+        # pkg-config"). 8.1.3 has no such check. Windows-only: GNU ld and the macOS linker
+        # accept -D/-I on the link line without complaining.
+        @{
+            PatchFile = "${PSScriptRoot}/patches/FFmpeg/0003-configure-msvc-link-probe-Windows.patch"
+            HashSum = "de2d33a9cf355c84384d7af636cea5da3f354d0382496a2d11f2b918b6eed4a8"
         }
     )
 )

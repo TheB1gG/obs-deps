@@ -7,8 +7,8 @@
     <ToString>Microsoft.PowerShell.Commands.FileHashInfo</ToString>
     <Props>
       <S N="Algorithm">SHA256</S>
-      <S N="Hash">DDFE36CAB873794038AE2C1210557AD34857A4B6BDC515785D1DA9E175B1DA1E</S>
-      <S N="Path">lame-3.100.tar.gz</S>
+      <S N="Hash">F9C25642D4CEA09EB5C065538CB8AFE870823EBF1DA9D7C3C0F2A1D760A6C700</S>
+      <S N="Path">E:\obs_builds\obs-deps\windows_build_temp\downloads\lpng1659.zip</S>
     </Props>
   </Obj>
 </Objs>

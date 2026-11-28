@@ -1,13 +1,13 @@
 param(
     [string] $Name = 'mbedtls',
-    [string] $Version = '3.6.4',
+    [string] $Version = '3.6.8',
     [string] $Uri = 'https://github.com/Mbed-TLS/mbedtls.git',
-    [string] $Hash = 'c765c831e5c2a0971410692f92f7a81d6ec65ec2',
+    [string] $Hash = '82e69999f91126589a28b70dd75b69fbcabe2711',
     [array] $Targets = @('x64', 'arm64'),
     [array] $Patches = @(
         @{
             PatchFile = "${PSScriptRoot}/patches/mbedtls/0001-enable-dtls-srtp-support-windows.patch"
-            HashSum = "38dbaff859242c5a4f8196a08e35f0251d2966b22e1d9547ecaaea2aec4aae1b"
+            HashSum = "d111dc602f159e46c3bd5d44844dab0f31fdddd6f1a323a27a5df941677ecd09"
         }
     ),
     [switch] $ForceStatic = $true
