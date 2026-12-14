@@ -23,6 +23,22 @@ function Setup-Dependency {
         . "${PSScriptRoot}/Expand-ArchiveExt.ps1"
     }
 
+    # A cache hit sets SkipUnpack, but the dependency cache in .github/actions/build-deps only
+    # matched '*_build_temp/*'. The per-target build roots are named windows_build_temp_<target>,
+    # which do not end in '_build_temp', so they were never cached: a "hit" restored nothing but
+    # the shared downloads dir (659,977 bytes on the x86 leg - exactly the VulkanSDK archive),
+    # while SkipUnpack still suppressed every checkout and unpack. The source tree then never
+    # appeared and the build died two stages later in Install with a confusing
+    # "Cannot find path ...\windows_build_temp_x86\detours".
+    # Skipping only makes sense for content that is actually on disk, so refuse it here rather
+    # than fail late and obscurely. Cloning the tree anyway was considered and rejected: with
+    # SkipBuild the source would be fetched but never compiled, and the package would silently
+    # ship without the library it was supposed to install.
+    $needsContent = ! ( Test-Path $DestinationPath )
+    if ( $needsContent -and $script:SkipUnpack ) {
+        throw "Skipping unpack for '${Uri}' but '$DestinationPath' is not on disk: the restored dependency cache does not contain this tree. Re-run without a cache hit, or cache the per-target build roots (see the 'path' list in .github/actions/build-deps/action.yml)."
+    }
+
     if ( [System.IO.Path]::GetExtension($Uri) -eq '.git' ) {
         $Params = @{
             Uri = $Uri
