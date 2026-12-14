@@ -1,0 +1,166 @@
+--- a/libavformat/matroskaenc.c
++++ b/libavformat/matroskaenc.c
+@@ -90,6 +90,26 @@
+ #define IS_SEEKABLE(pb, mkv) (((pb)->seekable & AVIO_SEEKABLE_NORMAL) && \
+                               !(mkv)->is_live)
+ 
++/* Matroska stores every timestamp as an integer multiple of the segment's
++ * Info/TimecodeScale, whose de-facto standard value is 1 ms. That quantises
++ * each frame to a whole millisecond: recording 60000/1001 fps yields a nominal
++ * frame duration of 16666.666.. us which is written down as 16 or 17 ms, so
++ * the container timestamps drift by up to 0.5 ms from the ones the encoder was
++ * handed and the per-frame deltas jitter accordingly.
++ *
++ * Both Matroska and WebM therefore use a 10 us scale here, which bounds that
++ * error by 5 us. The WebM container guidelines recommend the 1 ms value with a
++ * SHOULD rather than a MUST, and motivate it with the signed 16 bit range that
++ * is available to a block's timestamp relative to its cluster; that property
++ * holds here as well because clusters are ended early enough (see
++ * mkv_write_header()), so only the literal value of the element departs from
++ * the recommendation.
++ *
++ * (Simple)Block timestamps are relative to their Cluster's Timecode and stored
++ * in a signed 16 bit integer, so a Cluster may span at most INT16_MAX ticks,
++ * which is ~327 ms at 10 us (and ~32.7 s at 1 ms). */
++#define TIMECODE_SCALE_NS   10000
++
+ enum {
+     DEFAULT_MODE_INFER,
+     DEFAULT_MODE_INFER_NO_SUBS,
+@@ -252,7 +272,9 @@
+ 
+     int                 reserve_cues_space;
+     int                 cluster_size_limit;
+-    int64_t             cluster_time_limit;
++    int64_t             cluster_time_limit; ///< in ticks, see timecode_scale
++    uint64_t            timecode_scale;     ///< ns per timestamp tick (Info/TimecodeScale)
++    uint64_t            ticks_per_ms;       ///< timestamp ticks per millisecond
+     int                 write_crc;
+     int                 is_live;
+ 
+@@ -1929,14 +1951,20 @@
+     return ebml_writer_write(&writer, pb);
+ }
+ 
+-static void mkv_write_default_duration(mkv_track *track, AVIOContext *pb,
++static void mkv_write_default_duration(const MatroskaMuxContext *mkv,
++                                       mkv_track *track, AVIOContext *pb,
+                                        AVRational duration)
+ {
++    /* DefaultDuration itself is always in nanoseconds, but the two bounds are
++     * compared against packet durations, and those are expressed in the
++     * muxer's timebase, i.e. in ticks of timecode_scale. */
++    const int64_t ticks_per_second = 1000LL * mkv->ticks_per_ms;
++
+     put_ebml_uint(pb, MATROSKA_ID_TRACKDEFAULTDURATION,
+                   1000000000LL * duration.num / duration.den);
+-    track->default_duration_low  = 1000LL * duration.num / duration.den;
++    track->default_duration_low  = ticks_per_second * duration.num / duration.den;
+     track->default_duration_high = track->default_duration_low +
+-                                    !!(1000LL * duration.num % duration.den);
++                                    !!(ticks_per_second * duration.num % duration.den);
+ }
+ 
+ static int mkv_write_track(AVFormatContext *s, MatroskaMuxContext *mkv,
+@@ -2061,7 +2089,7 @@
+             frame_rate = st->r_frame_rate;
+ 
+         if (frame_rate.num > 0)
+-            mkv_write_default_duration(track, pb, av_inv_q(frame_rate));
++            mkv_write_default_duration(mkv, track, pb, av_inv_q(frame_rate));
+ 
+         if (CONFIG_MATROSKA_MUXER && !native_id &&
+             ff_codec_get_tag(ff_codec_movvideo_tags, par->codec_id) &&
+@@ -2119,8 +2147,9 @@
+         if (!audio_frame_samples)
+             audio_frame_samples = par->frame_size;
+         if (audio_frame_samples)
+-            mkv_write_default_duration(track, pb, (AVRational){ audio_frame_samples,
+-                                                                par->sample_rate });
++            mkv_write_default_duration(mkv, track, pb,
++                                       (AVRational){ audio_frame_samples,
++                                                     par->sample_rate });
+         if (!native_id)
+             // no mkv-specific ID, use ACM mode
+             put_ebml_string(pb, MATROSKA_ID_CODECID, "A_MS/ACM");
+@@ -2610,7 +2639,7 @@
+         return ret;
+     pb = mkv->info.bc;
+ 
+-    put_ebml_uint(pb, MATROSKA_ID_TIMECODESCALE, 1000000);
++    put_ebml_uint(pb, MATROSKA_ID_TIMECODESCALE, mkv->timecode_scale);
+     if ((tag = av_dict_get(s->metadata, "title", NULL, 0)))
+         put_ebml_string(pb, MATROSKA_ID_TITLE, tag->value);
+     if (!(s->flags & AVFMT_FLAG_BITEXACT)) {
+@@ -2643,11 +2672,15 @@
+         int64_t metadata_duration = get_metadata_duration(s);
+ 
+         if (s->duration > 0) {
+-            int64_t scaledDuration = av_rescale(s->duration, 1000, AV_TIME_BASE);
++            int64_t scaledDuration = av_rescale(s->duration,
++                                                1000 * mkv->ticks_per_ms,
++                                                AV_TIME_BASE);
+             put_ebml_float(pb, MATROSKA_ID_DURATION, scaledDuration);
+             av_log(s, AV_LOG_DEBUG, "Write early duration from recording time = %" PRIu64 "\n", scaledDuration);
+         } else if (metadata_duration > 0) {
+-            int64_t scaledDuration = av_rescale(metadata_duration, 1000, AV_TIME_BASE);
++            int64_t scaledDuration = av_rescale(metadata_duration,
++                                                1000 * mkv->ticks_per_ms,
++                                                AV_TIME_BASE);
+             put_ebml_float(pb, MATROSKA_ID_DURATION, scaledDuration);
+             av_log(s, AV_LOG_DEBUG, "Write early duration from metadata = %" PRIu64 "\n", scaledDuration);
+         } else if (s->pb->seekable & AVIO_SEEKABLE_NORMAL) {
+@@ -2753,6 +2786,17 @@
+             mkv->cluster_size_limit = 32 * 1024;
+     }
+ 
++    /* cluster_time_limit is documented (and set) in milliseconds, yet it is
++     * compared against packet timestamps, which are expressed in ticks of
++     * timecode_scale, so convert it here. Capping it by the signed 16 bit
++     * range of a Block's relative timestamp makes sure clusters are ended
++     * proactively instead of relying on the overflow check in
++     * mkv_write_packet_internal(). */
++    mkv->cluster_time_limit =
++        FFMIN(mkv->cluster_time_limit,
++              (int64_t) INT16_MAX / (int64_t) mkv->ticks_per_ms) *
++        (int64_t) mkv->ticks_per_ms;
++
+     return 0;
+ }
+ 
+@@ -3150,8 +3194,8 @@
+                 return ret;
+             av_log(s, AV_LOG_WARNING,
+                    "Starting new cluster due to %s timestamp jump in stream %d: "
+-                   "timestamp %"PRId64" ms, current cluster timestamp %"PRId64
+-                   " ms, delta %"PRId64" ms outside the signed 16-bit range\n",
++                   "timestamp %"PRId64" ticks, current cluster timestamp %"PRId64
++                   " ticks, delta %"PRId64" ticks outside the signed 16-bit range\n",
+                    cluster_time < 0 ? "backward" : "forward", pkt->stream_index,
+                    ts, mkv->cluster_pts, cluster_time);
+         }
+@@ -3565,6 +3609,12 @@
+             mkv->segment_uid[i] = av_lfg_get(&c);
+     }
+ 
++    /* Both the TimecodeScale written in mkv_write_info() and the stream
++     * timebase set below are derived from these two values, so they can never
++     * disagree - every timestamp written to the container is in these units. */
++    mkv->timecode_scale = TIMECODE_SCALE_NS;
++    mkv->ticks_per_ms   = 1000000 / mkv->timecode_scale;
++
+     for (i = 0; i < s->nb_streams; i++) {
+         AVStream *st = s->streams[i];
+         const AVCodecParameters *const par = st->codecpar;
+@@ -3604,8 +3654,9 @@
+             track->uid = mkv_get_uid(mkv->tracks, i, &c);
+         }
+ 
+-        // ms precision is the de-facto standard timescale for mkv files
+-        avpriv_set_pts_info(st, 64, 1, 1000);
++        // Keep the packet timebase equal to the segment's TimecodeScale:
++        // all timestamps are written to the container in these units.
++        avpriv_set_pts_info(st, 64, 1, 1000 * mkv->ticks_per_ms);
+ 
+         if (st->codecpar->codec_type == AVMEDIA_TYPE_ATTACHMENT) {
+             if (IS_WEBM(mkv)) {

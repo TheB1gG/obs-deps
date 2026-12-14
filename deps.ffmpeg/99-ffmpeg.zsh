@@ -10,6 +10,13 @@ local -a patches=(
     84d13911be92de072416d9b154e24ec8804a1c03bc41bf068d1462cb9fa1a29a"
   "* ${0:a:h}/patches/FFmpeg/0002-libaomenc-presets.patch \
     e49c066476983d15098960249090965c7b84625d93f4ffd938bed56d9743b91f"
+  # Mux Matroska and WebM with a 10 us timebase so that high frame rates are not quantised to the
+  # whole milliseconds of the de-facto 1 ms TimecodeScale. The WebM container guidelines only
+  # recommend the 1 ms value with a SHOULD (not a MUST), motivating it with the signed 16 bit range
+  # of a Block's timestamp relative to its Cluster - a range the patch preserves by capping cluster
+  # length at INT16_MAX ticks (~327 ms at this scale).
+  "* ${0:a:h}/patches/FFmpeg/0004-matroska-webm-10us-timecode-scale.patch \
+    29e527e91ba998bfee78ff16a4c679644243e767f72a196498259f124699b7ae"
 )
 
 ## Build Steps

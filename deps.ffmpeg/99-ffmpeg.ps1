@@ -24,6 +24,19 @@ param(
             PatchFile = "${PSScriptRoot}/patches/FFmpeg/0003-configure-msvc-link-probe-Windows.patch"
             HashSum = "de2d33a9cf355c84384d7af636cea5da3f354d0382496a2d11f2b918b6eed4a8"
         }
+        # Matroska stores every timestamp as an integer multiple of Info/TimecodeScale, whose
+        # de-facto value of 1 ms quantises each frame to a whole millisecond: a 60000/1001 fps
+        # frame (16666.666.. us) is written as 16 or 17 ms, so container timestamps drift up to
+        # 0.5 ms from the ones the encoder was given and the frame deltas jitter. Mux Matroska
+        # and WebM with a 10 us timebase instead, which bounds that error by 5 us. The WebM
+        # container guidelines recommend the 1 ms value with a SHOULD (not a MUST) and motivate it
+        # with the signed 16 bit range available to a Block's timestamp relative to its Cluster;
+        # that range is preserved here by capping the cluster length at INT16_MAX ticks (~327 ms
+        # at this scale), so only the literal value of the element departs from the recommendation.
+        @{
+            PatchFile = "${PSScriptRoot}/patches/FFmpeg/0004-matroska-webm-10us-timecode-scale-Windows.patch"
+            HashSum = "1755015b315ca6539c736883ab195edf25aaf01615d804de737e9fcff4921aed"
+        }
     )
 )
 
