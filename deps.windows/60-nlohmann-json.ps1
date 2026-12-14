@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'nlohmann-json',
-    [string] $Version = '3.11.3',
+    [string] $Version = '3.12.0',
     [string] $Uri = 'https://github.com/nlohmann/json.git',
-    [string] $Hash = '9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03',
+    [string] $Hash = '55f93686c01528224f448c19128836e7df245f72',
     [array] $Targets = @('x64', 'arm64')
 )
 

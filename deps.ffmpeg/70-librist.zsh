@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='librist'
-local version='0.2.20'
+local version='0.2.21'
 local url='https://code.videolan.org/rist/librist.git'
-local hash='d9dd927ac875ff971e8349f705f41c182712b5a3'
+local hash='6318ea2dfea22b0fa12bd6dc6d20baec6a7ad8be'
 local -a patches=(
   "macos ${0:a:h}/patches/librist/0001-generate-cross-compile-files-macos.patch \
     e14ae6f6565c9412c3f99f3917c1e8410181faede1530cbc014d2d5e03f9c124"

@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'x265',
-    [string] $Version = '4.3',
+    [string] $Version = '4.4',
     [string] $Uri = 'https://github.com/multicorewareinc/x265.git',
-    [string] $Hash = 'e9b88125dc21393b3fd8d68e98083bdfb89778a8',
+    [string] $Hash = '8a37c0476b0399002f45c371bfafaea1c3176838',
     [array] $Targets = @('x64'),
     [switch] $ForceShared = $true
 )
@@ -312,9 +312,20 @@ function Fixup {
         $FFmpegImplib = "${LibDir}/x265.lib"
 
         if ( Test-Path $CanonicalImplib ) {
-            if ( -not (Test-Path $FFmpegImplib) ) {
-                Copy-Item $CanonicalImplib $FFmpegImplib
-                Log-Debug "Created FFmpeg alias ${FFmpegImplib} from ${CanonicalImplib}"
+            # The alias has to be refreshed whenever the canonical import library is newer than
+            # it. x265 name-mangles its API entry point with X265_BUILD (x265_api_get_224 for
+            # 4.4), and FFmpeg's pkg-config probe compiles against the freshly installed x265.h
+            # but links -lx265. After a version bump the canonical lib is rebuilt while a stale
+            # alias from the previous release survives in the shared output dir, so the probe
+            # asks the old import library for the new symbol and configure dies with
+            # "unresolved external symbol x265_api_get_<N>" / "x265 not found using pkg-config".
+            $NeedsAlias = -not ( Test-Path $FFmpegImplib )
+            if ( ! $NeedsAlias ) {
+                $NeedsAlias = (Get-Item $FFmpegImplib).LastWriteTimeUtc -lt (Get-Item $CanonicalImplib).LastWriteTimeUtc
+            }
+            if ( $NeedsAlias ) {
+                Copy-Item $CanonicalImplib $FFmpegImplib -Force
+                Log-Debug "Created/refreshed FFmpeg alias ${FFmpegImplib} from ${CanonicalImplib}"
             }
         } elseif ( Test-Path $FFmpegImplib ) {
             Copy-Item $FFmpegImplib $CanonicalImplib

@@ -2,9 +2,9 @@ autoload -Uz log_debug log_error log_info log_status log_output
 
 ## Dependency Information
 local name='vst3sdk'
-local version='3.8.0'
+local version='3.8.1_build_84'
 local url='https://github.com/steinbergmedia/vst3sdk.git'
-local hash="9fad9770f2ae8542ab1a548a68c1ad1ac690abe0"
+local hash="3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96"
 
 ## Build Steps
 setup() {

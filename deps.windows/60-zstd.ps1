@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'zstd',
-    [string] $Version = 'v1.5.7',
+    [string] $Version = 'v1.6.0',
     [string] $Uri = 'https://github.com/facebook/zstd.git',
-    [string] $Hash = 'f8745da6ff1ad1e7bab384bd1f9d742439278e99',
+    [string] $Hash = '916e8e70b33317d469a41ee837e47317807815c8',
     [array] $Targets = @('x64', 'arm64')
 )
 

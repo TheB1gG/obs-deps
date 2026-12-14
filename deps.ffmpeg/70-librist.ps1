@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'librist',
-    [string] $Version = '0.2.20',
+    [string] $Version = '0.2.21',
     [string] $Uri = 'https://code.videolan.org/rist/librist.git',
-    [string] $Hash = "d9dd927ac875ff971e8349f705f41c182712b5a3",
+    [string] $Hash = "6318ea2dfea22b0fa12bd6dc6d20baec6a7ad8be",
     [array] $Targets = @('x64', 'arm64'),
     [array] $Patches = @(
         @{

@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'vpl',
-    [string] $Version = 'v2.14.0',
+    [string] $Version = 'v2.17.0',
     [string] $Uri = 'https://github.com/intel/libvpl.git',
-    [string] $Hash = '025d43d086a3e663184cb49febe86152bf05409f',
+    [string] $Hash = 'd77f9195cf495b937631607333288fd917ae8939',
     [array] $Targets = @('x64'),
     [switch] $ForceStatic = $true
 )

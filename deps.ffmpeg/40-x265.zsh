@@ -3,15 +3,15 @@ autoload -Uz log_debug log_error log_info log_status log_output
 ## Dependency Information
 local name='x265'
 local -A versions=(
-  macos 4.3
-  linux 4.3
-  windows 4.3
+  macos 4.4
+  linux 4.4
+  windows 4.4
 )
 local url='https://github.com/multicorewareinc/x265.git'
 local -A hashes=(
-  macos e9b88125dc21393b3fd8d68e98083bdfb89778a8
-  linux e9b88125dc21393b3fd8d68e98083bdfb89778a8
-  windows e9b88125dc21393b3fd8d68e98083bdfb89778a8
+  macos 8a37c0476b0399002f45c371bfafaea1c3176838
+  linux 8a37c0476b0399002f45c371bfafaea1c3176838
+  windows 8a37c0476b0399002f45c371bfafaea1c3176838
 )
 local -a patches=(
   "macos ${0:a:h}/patches/x265-whole-archive.patch 0eb988dd4c8683e9c5d9f22149a002c403fe142d31acb0572670645bfd8ecc9b"

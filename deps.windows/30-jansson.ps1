@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'jansson',
-    [string] $Version = '2.14.1',
+    [string] $Version = '2.15.1',
     [string] $Uri = 'https://github.com/akheron/jansson.git',
-    [string] $Hash = '96d160df90016066d04d493d1d69639474ba4f20',
+    [string] $Hash = 'dbb5fb3636e155fccfce4cd215de752779bd6971',
     [array] $Targets = @('x64', 'arm64')
 )
 
