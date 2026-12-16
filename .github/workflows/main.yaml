@@ -26,6 +26,7 @@ jobs:
     outputs:
       seekingTesters: ${{ steps.checks.outputs.seekingTesters }}
       shortHash: ${{ steps.checks.outputs.shortHash }}
+      version: ${{ steps.checks.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -52,6 +53,18 @@ jobs:
           esac
 
           echo "shortHash=${GITHUB_SHA:0:9}" >> $GITHUB_OUTPUT
+
+          # Release asset names must all carry the release version, i.e. the tag name, so that
+          # consumers (OBS pins dependencies by a single date string) find every bundle of a
+          # release under the same date. Deriving it from the runner clock instead made bundles
+          # whose job happened to run after midnight come out one day ahead of the tag
+          # (macos-deps-qt6-2026-12-15-* in a release tagged 2026-12-14). Non-tag builds have
+          # no version to inherit, so they keep the build date.
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "version=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          else
+            echo "version=$(date +%Y-%m-%d)" >> $GITHUB_OUTPUT
+          fi
 
   ffmpeg-macos-build:
     name: Build FFmpeg for macOS
@@ -94,12 +107,13 @@ jobs:
           if (( #remove_formulas )) brew uninstall --ignore-dependencies ${remove_formulas}
 
           local -r date_string=$(date +"%Y-%m-%d")
+          local -r version_string='${{ needs.pre-checks.outputs.version }}'
           local -r target='${{ matrix.target }}'
 
           artifact_name="ffmpeg-${target}-${{ needs.pre-checks.outputs.shortHash }}"
-          file_name="${target%%-*}-ffmpeg-${date_string}-${target##*-}.tar.xz"
+          file_name="${target%%-*}-ffmpeg-${version_string}-${target##*-}.tar.xz"
           dsym_artifact_name="ffmpeg-${target}-dSYMs-${{ needs.pre-checks.outputs.shortHash }}"
-          dsym_file_name="${target%%-*}-ffmpeg-${date_string}-${target##*-}-dSYMs.tar.xz"
+          dsym_file_name="${target%%-*}-ffmpeg-${version_string}-${target##*-}-dSYMs.tar.xz"
 
           print "artifactName=${artifact_name}" >> $GITHUB_OUTPUT
           print "artifactFileName=${file_name}" >> $GITHUB_OUTPUT
@@ -173,7 +187,7 @@ jobs:
 
           $Target='${{ matrix.target }}'
           $ArtifactName="ffmpeg-windows-${Target}-${{ needs.pre-checks.outputs.shortHash }}"
-          $FileName="windows-ffmpeg-$(Get-Date -Format 'yyyy-MM-dd')-${Target}.zip"
+          $FileName="windows-ffmpeg-${{ needs.pre-checks.outputs.version }}-${Target}.zip"
 
           "artifactName=${ArtifactName}" >> $env:GITHUB_OUTPUT
           "artifactFileName=${FileName}" >> $env:GITHUB_OUTPUT
@@ -256,12 +270,13 @@ jobs:
           if (( #remove_formulas )) brew uninstall --ignore-dependencies ${remove_formulas}
 
           local -r date_string=$(date +"%Y-%m-%d")
+          local -r version_string='${{ needs.pre-checks.outputs.version }}'
           local -r target='${{ matrix.target }}'
 
           artifact_name="deps-${target}-${{ needs.pre-checks.outputs.shortHash }}"
-          file_name="${target%%-*}-deps-${date_string}-${target##*-}.tar.xz"
+          file_name="${target%%-*}-deps-${version_string}-${target##*-}.tar.xz"
           dsym_artifact_name="deps-${target}-dSYMs-${{ needs.pre-checks.outputs.shortHash }}"
-          dsym_file_name="${target%%-*}-deps-${date_string}-${target##*-}-dSYMs.tar.xz"
+          dsym_file_name="${target%%-*}-deps-${version_string}-${target##*-}-dSYMs.tar.xz"
 
           echo "artifactName=${artifact_name}" >> $GITHUB_OUTPUT
           echo "artifactFileName=${file_name}" >> $GITHUB_OUTPUT
@@ -359,10 +374,11 @@ jobs:
           if (( #remove_formulas )) brew uninstall --ignore-dependencies ${remove_formulas}
 
           local -r date_string=$(date +"%Y-%m-%d")
+          local -r version_string='${{ needs.pre-checks.outputs.version }}'
           artifact_name="qt6-macos-universal-${{ needs.pre-checks.outputs.shortHash }}"
-          file_name="macos-deps-qt6-${date_string}-universal.tar.xz"
+          file_name="macos-deps-qt6-${version_string}-universal.tar.xz"
           dsym_artifact_name="qt6-macos-universal-dSYMs-${{ needs.pre-checks.outputs.shortHash }}"
-          dsym_file_name="macos-deps-qt6-${date_string}-universal-dSYMs.tar.xz"
+          dsym_file_name="macos-deps-qt6-${version_string}-universal-dSYMs.tar.xz"
 
           print "artifactName=${artifact_name}" >> $GITHUB_OUTPUT
           print "artifactFileName=${file_name}" >> $GITHUB_OUTPUT
@@ -471,7 +487,7 @@ jobs:
 
           $Target='${{ matrix.target }}'
           $ArtifactName="deps-windows-${Target}-${{ needs.pre-checks.outputs.shortHash }}"
-          $FileName="windows-deps-$(Get-Date -Format 'yyyy-MM-dd')-${Target}.zip"
+          $FileName="windows-deps-${{ needs.pre-checks.outputs.version }}-${Target}.zip"
 
           "artifactName=${ArtifactName}" >> $env:GITHUB_OUTPUT
           "artifactFileName=${FileName}" >> $env:GITHUB_OUTPUT
@@ -559,7 +575,7 @@ jobs:
         run: |
           # Setup Environment
           $ArtifactName="qt6-windows-${{ matrix.target }}-${{ matrix.config }}-${{ needs.pre-checks.outputs.shortHash }}"
-          $FileName="windows-deps-qt6-$(Get-Date -Format 'yyyy-MM-dd')-${{ matrix.target }}-${{ matrix.config }}.zip"
+          $FileName="windows-deps-qt6-${{ needs.pre-checks.outputs.version }}-${{ matrix.target }}-${{ matrix.config }}.zip"
 
           "artifactName=${ArtifactName}" >> $env:GITHUB_OUTPUT
           "artifactFileName=${FileName}" >> $env:GITHUB_OUTPUT
