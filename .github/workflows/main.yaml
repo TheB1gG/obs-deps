@@ -671,6 +671,33 @@ jobs:
 
           mv ${GITHUB_WORKSPACE}/qt6-macos-*/*.tar.xz ${{ github.workspace }}
 
+      - name: Normalize bundle names
+        run: |
+          : Normalize bundle names
+          shopt -s extglob
+          shopt -s nullglob
+
+          # Every bundle except the Qt6 ones is re-created in this job from the tag, so it always
+          # carries the release version. The Qt6 bundles are published under the file name their
+          # build job produced, and that name embeds the runner clock (Bootstrap.ps1 sets
+          # CurrentDate; the zsh side does the equivalent) which the workflow only echoes as the
+          # upload path. A pipeline that crosses UTC midnight therefore ships a release with
+          # mixed dates - the 2026-12-14 release contained macos-deps-qt6-2026-12-15-*.tar.xz -
+          # and OBS pins every bundle of a release to one date string, so it could not resolve
+          # them. Rename them to the release version here rather than changing the build jobs:
+          # the name the archive is created under and the path the upload step looks for are
+          # computed independently and must agree, and upload-artifact only warns when the path is
+          # missing, so a mismatch silently produces no artifact at all.
+          version='${{ steps.metadata.outputs.version }}'
+          for file in ${GITHUB_WORKSPACE}/@(windows|macos)-deps-qt6-*; do
+            name=${file##*/}
+            new=$(sed -E "s/-[0-9]{4}-[0-9]{2}-[0-9]{2}([.-])/-${version}\1/" <<< "${name}")
+            if [[ "${new}" != "${name}" ]]; then
+              echo "${name} -> ${new}"
+              mv "${file}" "${GITHUB_WORKSPACE}/${new}"
+            fi
+          done
+
       - name: Generate Checksums
         run: |
           : Generate Checksums
