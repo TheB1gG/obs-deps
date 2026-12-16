@@ -1,8 +1,8 @@
 param(
     [string] $Name = 'asio',
-    [string] $Version = '1.39.0',
+    [string] $Version = '1.32.0',
     [string] $Uri = 'https://github.com/chriskohlhoff/asio.git',
-    [string] $Hash = "190a8d8daf1cc62909b4e0c72ff491ba264ca98e",
+    [string] $Hash = "03ae834edbace31a96157b89bf50e5ee464e5ef9",
     [array] $Targets = @('x64', 'arm64')
 )
 
